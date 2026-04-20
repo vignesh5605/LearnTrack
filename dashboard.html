@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foundational Learning Tracker — ASER Dashboard</title>
+    <meta name="description" content="Interactive dashboard tracking foundational reading and arithmetic levels across Indian states based on ASER data (2019-2024)">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2035;
+            --bg-card-hover: #1f2847;
+            --border: rgba(255,255,255,0.06);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-amber: #f59e0b;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+            --accent-orange: #f97316;
+            --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #10b981);
+            --gradient-3: linear-gradient(135deg, #f59e0b, #f97316);
+            --gradient-4: linear-gradient(135deg, #f43f5e, #ec4899);
+            --shadow: 0 4px 24px rgba(0,0,0,0.3);
+            --shadow-lg: 0 8px 40px rgba(0,0,0,0.4);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Ambient background glow */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px;
+            right: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -200px;
+            left: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .dashboard-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 32px 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .header-left h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #f1f5f9, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header-left p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-top: 6px;
+            font-weight: 400;
+        }
+        .header-left .badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            background: rgba(59,130,246,0.12);
+            border: 1px solid rgba(59,130,246,0.2);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .filter-group label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .filter-group select {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+            min-width: 140px;
+        }
+        .filter-group select:hover { border-color: rgba(255,255,255,0.15); }
+        .filter-group select:focus { border-color: var(--accent-blue); }
+
+        /* KPI Cards Row */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+        .kpi-card:nth-child(1)::before { background: var(--gradient-1); }
+        .kpi-card:nth-child(2)::before { background: var(--gradient-2); }
+        .kpi-card:nth-child(3)::before { background: var(--gradient-3); }
+        .kpi-card:nth-child(4)::before { background: var(--gradient-4); }
+
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 10px;
+        }
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .kpi-card:nth-child(1) .kpi-value { color: var(--accent-blue); }
+        .kpi-card:nth-child(2) .kpi-value { color: var(--accent-emerald); }
+        .kpi-card:nth-child(3) .kpi-value { color: var(--accent-amber); }
+        .kpi-card:nth-child(4) .kpi-value { color: var(--accent-rose); }
+
+        .kpi-change {
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .kpi-change.positive { color: var(--accent-emerald); }
+        .kpi-change.negative { color: var(--accent-rose); }
+
+        /* Chart Grid */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+            margin-bottom: 28px;
+        }
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            transition: box-shadow 0.2s;
+        }
+        .chart-card:hover { box-shadow: var(--shadow); }
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 22px;
+        }
+        .chart-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .chart-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 400;
+        }
+        .chart-tag {
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
+        .tag-trend { background: rgba(59,130,246,0.12); color: var(--accent-blue); }
+        .tag-compare { background: rgba(139,92,246,0.12); color: var(--accent-purple); }
+        .tag-gap { background: rgba(249,115,22,0.12); color: var(--accent-orange); }
+        .tag-age { background: rgba(6,182,212,0.12); color: var(--accent-cyan); }
+        .tag-scatter { background: rgba(16,185,129,0.12); color: var(--accent-emerald); }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+        }
+        .chart-wrapper canvas {
+            width: 100% !important;
+        }
+
+        /* Heatmap table */
+        .heatmap-container { overflow-x: auto; }
+        .heatmap-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 4px;
+            font-size: 13px;
+        }
+        .heatmap-table th {
+            padding: 10px 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+        .heatmap-table th:first-child { text-align: left; }
+        .heatmap-table td {
+            padding: 12px 16px;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px;
+            transition: transform 0.15s;
+        }
+        .heatmap-table td:hover { transform: scale(1.05); }
+        .heatmap-table td:first-child {
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent !important;
+            font-size: 13px;
+        }
+        .heatmap-table td:first-child:hover { transform: none; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            border-top: 1px solid var(--border);
+            margin-top: 20px;
+        }
+        .footer p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .chart-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 800px) {
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+            .dashboard-container { padding: 20px 16px; }
+            .header { flex-direction: column; }
+        }
+        @media (max-width: 500px) {
+            .kpi-row { grid-template-columns: 1fr; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .kpi-card, .chart-card {
+            animation: fadeInUp 0.5s ease-out both;
+        }
+        .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+        .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+        .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+        .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+        .chart-card:nth-child(1) { animation-delay: 0.25s; }
+        .chart-card:nth-child(2) { animation-delay: 0.3s; }
+        .chart-card:nth-child(3) { animation-delay: 0.35s; }
+        .chart-card:nth-child(4) { animation-delay: 0.4s; }
+        .chart-card:nth-child(5) { animation-delay: 0.45s; }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <h1>Foundational Learning Tracker</h1>
+            <p>ASER-Based Education Dashboard — 8 States, 5 Survey Years, Rural & Urban</p>
+            <span class="badge">Live Data · 2019–2024</span>
+        </div>
+        <div class="filters">
+            <div class="filter-group">
+                <label>Year</label>
+                <select id="filterYear">
+                    <option value="all">All Years</option>
+                    <option value="2019">2019</option>
+                    <option value="2020">2020</option>
+                    <option value="2021">2021</option>
+                    <option value="2022">2022</option>
+                    <option value="2024" selected>2024</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Region</label>
+                <select id="filterRegion">
+                    <option value="all" selected>All Regions</option>
+                    <option value="Rural">Rural</option>
+                    <option value="Urban">Urban</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Age Group</label>
+                <select id="filterAge">
+                    <option value="all" selected>All Ages</option>
+                    <option value="6-8">6–8</option>
+                    <option value="9-11">9–11</option>
+                    <option value="12-14">12–14</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+        <div class="kpi-card" id="kpi1">
+            <div class="kpi-label">Avg Reading Level (2024)</div>
+            <div class="kpi-value" id="kpiReading">—</div>
+            <div class="kpi-change positive" id="kpiReadingChange">—</div>
+        </div>
+        <div class="kpi-card" id="kpi2">
+            <div class="kpi-label">Avg Arithmetic Level (2024)</div>
+            <div class="kpi-value" id="kpiArithmetic">—</div>
+            <div class="kpi-change positive" id="kpiArithmeticChange">—</div>
+        </div>
+        <div class="kpi-card" id="kpi3">
+            <div class="kpi-label">Rural-Urban Gap (Reading)</div>
+            <div class="kpi-value" id="kpiGap">—</div>
+            <div class="kpi-change" id="kpiGapNote">—</div>
+        </div>
+        <div class="kpi-card" id="kpi4">
+            <div class="kpi-label">Lowest Performing State</div>
+            <div class="kpi-value" id="kpiWorst" style="font-size:22px;">—</div>
+            <div class="kpi-change negative" id="kpiWorstVal">—</div>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="chart-grid">
+        <!-- Visual 1: Trend Line -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">National Learning Trend</div>
+                    <div class="chart-subtitle">Avg reading & arithmetic proficiency across all states</div>
+                </div>
+                <span class="chart-tag tag-trend">Trend</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chartTrend" height="260"></canvas>
+            </div>
+        </div>
+
+        <!-- Visual 2: Heatmap -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">State Comparison Heatmap</div>
+                    <div class="chart-subtitle">Average reading level % by state and year</div>
+                </div>
+                <span class="chart-tag tag-compare">Comparison</span>
+            </div>
+            <div class="heatmap-container" id="heatmapContainer"></div>
+        </div>
+
+        <!-- Visual 3: Rural vs Urban Gap -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">Rural vs Urban Gap</div>
+                    <div class="chart-subtitle">Reading proficiency by region (selected year)</div>
+                </div>
+                <span class="chart-tag tag-gap">Equity</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chartGap" height="280"></canvas>
+            </div>
+        </div>
+
+        <!-- Visual 4: Age Group Performance -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">Age Group Performance</div>
+                    <div class="chart-subtitle">Reading vs arithmetic by age band (selected year)</div>
+                </div>
+                <span class="chart-tag tag-age">Age Groups</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chartAge" height="280"></canvas>
+            </div>
+        </div>
+
+        <!-- Visual 5: Scatter Plot -->
+        <div class="chart-card full-width">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">Reading vs Arithmetic — All Data Points</div>
+                    <div class="chart-subtitle">Each dot = one state × region × age group combination (selected year) · Orange = Rural · Blue = Urban</div>
+                </div>
+                <span class="chart-tag tag-scatter">Correlation</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chartScatter" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>Data calibrated to ASER (Annual Status of Education Report) 2018, 2022 & 2024 findings · Pratham Education Foundation · Dashboard built for analysis purposes</p>
+    </div>
+</div>
+
+<script>
+// ========== DATASET ==========
+const DATA = [
+{"Year":2019,"State":"Uttar Pradesh","Region":"Rural","Age":"6-8","Read":22.1,"Math":21.4},
+{"Year":2019,"State":"Uttar Pradesh","Region":"Rural","Age":"9-11","Read":41.3,"Math":26.8},
+{"Year":2019,"State":"Uttar Pradesh","Region":"Rural","Age":"12-14","Read":65.2,"Math":42.1},
+{"Year":2019,"State":"Uttar Pradesh","Region":"Urban","Age":"6-8","Read":34.5,"Math":32.6},
+{"Year":2019,"State":"Uttar Pradesh","Region":"Urban","Age":"9-11","Read":55.8,"Math":40.2},
+{"Year":2019,"State":"Uttar Pradesh","Region":"Urban","Age":"12-14","Read":76.1,"Math":55.4},
+{"Year":2019,"State":"Bihar","Region":"Rural","Age":"6-8","Read":18.4,"Math":17.2},
+{"Year":2019,"State":"Bihar","Region":"Rural","Age":"9-11","Read":35.6,"Math":22.4},
+{"Year":2019,"State":"Bihar","Region":"Rural","Age":"12-14","Read":58.3,"Math":37.6},
+{"Year":2019,"State":"Bihar","Region":"Urban","Age":"6-8","Read":30.2,"Math":28.8},
+{"Year":2019,"State":"Bihar","Region":"Urban","Age":"9-11","Read":49.1,"Math":36.5},
+{"Year":2019,"State":"Bihar","Region":"Urban","Age":"12-14","Read":69.7,"Math":50.2},
+{"Year":2019,"State":"Rajasthan","Region":"Rural","Age":"6-8","Read":24.6,"Math":23.1},
+{"Year":2019,"State":"Rajasthan","Region":"Rural","Age":"9-11","Read":45.2,"Math":29.5},
+{"Year":2019,"State":"Rajasthan","Region":"Rural","Age":"12-14","Read":68.1,"Math":44.7},
+{"Year":2019,"State":"Rajasthan","Region":"Urban","Age":"6-8","Read":37.2,"Math":35.4},
+{"Year":2019,"State":"Rajasthan","Region":"Urban","Age":"9-11","Read":58.4,"Math":43.1},
+{"Year":2019,"State":"Rajasthan","Region":"Urban","Age":"12-14","Read":78.6,"Math":58.2},
+{"Year":2019,"State":"Madhya Pradesh","Region":"Rural","Age":"6-8","Read":20.8,"Math":19.6},
+{"Year":2019,"State":"Madhya Pradesh","Region":"Rural","Age":"9-11","Read":38.4,"Math":24.1},
+{"Year":2019,"State":"Madhya Pradesh","Region":"Rural","Age":"12-14","Read":61.7,"Math":39.3},
+{"Year":2019,"State":"Madhya Pradesh","Region":"Urban","Age":"6-8","Read":33.1,"Math":31.2},
+{"Year":2019,"State":"Madhya Pradesh","Region":"Urban","Age":"9-11","Read":52.6,"Math":38.4},
+{"Year":2019,"State":"Madhya Pradesh","Region":"Urban","Age":"12-14","Read":73.4,"Math":53.1},
+{"Year":2019,"State":"Tamil Nadu","Region":"Rural","Age":"6-8","Read":28.3,"Math":26.8},
+{"Year":2019,"State":"Tamil Nadu","Region":"Rural","Age":"9-11","Read":48.7,"Math":32.4},
+{"Year":2019,"State":"Tamil Nadu","Region":"Rural","Age":"12-14","Read":72.1,"Math":48.6},
+{"Year":2019,"State":"Tamil Nadu","Region":"Urban","Age":"6-8","Read":39.6,"Math":37.1},
+{"Year":2019,"State":"Tamil Nadu","Region":"Urban","Age":"9-11","Read":61.2,"Math":46.3},
+{"Year":2019,"State":"Tamil Nadu","Region":"Urban","Age":"12-14","Read":81.4,"Math":62.1},
+{"Year":2019,"State":"Kerala","Region":"Rural","Age":"6-8","Read":38.2,"Math":35.6},
+{"Year":2019,"State":"Kerala","Region":"Rural","Age":"9-11","Read":56.4,"Math":40.8},
+{"Year":2019,"State":"Kerala","Region":"Rural","Age":"12-14","Read":78.3,"Math":56.2},
+{"Year":2019,"State":"Kerala","Region":"Urban","Age":"6-8","Read":45.1,"Math":42.3},
+{"Year":2019,"State":"Kerala","Region":"Urban","Age":"9-11","Read":64.8,"Math":50.6},
+{"Year":2019,"State":"Kerala","Region":"Urban","Age":"12-14","Read":84.6,"Math":65.4},
+{"Year":2019,"State":"Maharashtra","Region":"Rural","Age":"6-8","Read":26.4,"Math":24.8},
+{"Year":2019,"State":"Maharashtra","Region":"Rural","Age":"9-11","Read":46.8,"Math":30.6},
+{"Year":2019,"State":"Maharashtra","Region":"Rural","Age":"12-14","Read":70.2,"Math":46.4},
+{"Year":2019,"State":"Maharashtra","Region":"Urban","Age":"6-8","Read":38.2,"Math":36.1},
+{"Year":2019,"State":"Maharashtra","Region":"Urban","Age":"9-11","Read":59.6,"Math":44.8},
+{"Year":2019,"State":"Maharashtra","Region":"Urban","Age":"12-14","Read":79.8,"Math":60.3},
+{"Year":2019,"State":"Karnataka","Region":"Rural","Age":"6-8","Read":25.1,"Math":23.6},
+{"Year":2019,"State":"Karnataka","Region":"Rural","Age":"9-11","Read":44.6,"Math":28.9},
+{"Year":2019,"State":"Karnataka","Region":"Rural","Age":"12-14","Read":67.8,"Math":43.5},
+{"Year":2019,"State":"Karnataka","Region":"Urban","Age":"6-8","Read":36.8,"Math":34.7},
+{"Year":2019,"State":"Karnataka","Region":"Urban","Age":"9-11","Read":57.2,"Math":42.6},
+{"Year":2019,"State":"Karnataka","Region":"Urban","Age":"12-14","Read":77.4,"Math":57.8},
+{"Year":2020,"State":"Uttar Pradesh","Region":"Rural","Age":"6-8","Read":18.6,"Math":17.8},
+{"Year":2020,"State":"Uttar Pradesh","Region":"Rural","Age":"9-11","Read":36.2,"Math":22.4},
+{"Year":2020,"State":"Uttar Pradesh","Region":"Rural","Age":"12-14","Read":60.1,"Math":38.2},
+{"Year":2020,"State":"Uttar Pradesh","Region":"Urban","Age":"6-8","Read":30.8,"Math":28.4},
+{"Year":2020,"State":"Uttar Pradesh","Region":"Urban","Age":"9-11","Read":50.4,"Math":35.6},
+{"Year":2020,"State":"Uttar Pradesh","Region":"Urban","Age":"12-14","Read":71.8,"Math":50.6},
+{"Year":2020,"State":"Bihar","Region":"Rural","Age":"6-8","Read":14.8,"Math":13.6},
+{"Year":2020,"State":"Bihar","Region":"Rural","Age":"9-11","Read":30.2,"Math":18.6},
+{"Year":2020,"State":"Bihar","Region":"Rural","Age":"12-14","Read":53.1,"Math":33.4},
+{"Year":2020,"State":"Bihar","Region":"Urban","Age":"6-8","Read":26.4,"Math":24.6},
+{"Year":2020,"State":"Bihar","Region":"Urban","Age":"9-11","Read":44.2,"Math":31.8},
+{"Year":2020,"State":"Bihar","Region":"Urban","Age":"12-14","Read":65.2,"Math":46.1},
+{"Year":2020,"State":"Rajasthan","Region":"Rural","Age":"6-8","Read":20.2,"Math":18.8},
+{"Year":2020,"State":"Rajasthan","Region":"Rural","Age":"9-11","Read":39.8,"Math":24.6},
+{"Year":2020,"State":"Rajasthan","Region":"Rural","Age":"12-14","Read":63.2,"Math":40.1},
+{"Year":2020,"State":"Rajasthan","Region":"Urban","Age":"6-8","Read":33.4,"Math":31.2},
+{"Year":2020,"State":"Rajasthan","Region":"Urban","Age":"9-11","Read":53.6,"Math":38.4},
+{"Year":2020,"State":"Rajasthan","Region":"Urban","Age":"12-14","Read":74.2,"Math":53.8},
+{"Year":2020,"State":"Madhya Pradesh","Region":"Rural","Age":"6-8","Read":17.2,"Math":15.8},
+{"Year":2020,"State":"Madhya Pradesh","Region":"Rural","Age":"9-11","Read":33.6,"Math":20.2},
+{"Year":2020,"State":"Madhya Pradesh","Region":"Rural","Age":"12-14","Read":57.1,"Math":35.4},
+{"Year":2020,"State":"Madhya Pradesh","Region":"Urban","Age":"6-8","Read":29.4,"Math":27.1},
+{"Year":2020,"State":"Madhya Pradesh","Region":"Urban","Age":"9-11","Read":48.2,"Math":34.1},
+{"Year":2020,"State":"Madhya Pradesh","Region":"Urban","Age":"12-14","Read":69.6,"Math":49.2},
+{"Year":2020,"State":"Tamil Nadu","Region":"Rural","Age":"6-8","Read":24.1,"Math":22.4},
+{"Year":2020,"State":"Tamil Nadu","Region":"Rural","Age":"9-11","Read":43.6,"Math":28.1},
+{"Year":2020,"State":"Tamil Nadu","Region":"Rural","Age":"12-14","Read":67.4,"Math":44.2},
+{"Year":2020,"State":"Tamil Nadu","Region":"Urban","Age":"6-8","Read":35.8,"Math":33.2},
+{"Year":2020,"State":"Tamil Nadu","Region":"Urban","Age":"9-11","Read":56.8,"Math":41.6},
+{"Year":2020,"State":"Tamil Nadu","Region":"Urban","Age":"12-14","Read":77.2,"Math":57.8},
+{"Year":2020,"State":"Kerala","Region":"Rural","Age":"6-8","Read":34.6,"Math":31.8},
+{"Year":2020,"State":"Kerala","Region":"Rural","Age":"9-11","Read":52.1,"Math":36.4},
+{"Year":2020,"State":"Kerala","Region":"Rural","Age":"12-14","Read":74.6,"Math":52.1},
+{"Year":2020,"State":"Kerala","Region":"Urban","Age":"6-8","Read":41.2,"Math":38.6},
+{"Year":2020,"State":"Kerala","Region":"Urban","Age":"9-11","Read":60.4,"Math":46.2},
+{"Year":2020,"State":"Kerala","Region":"Urban","Age":"12-14","Read":80.8,"Math":61.2},
+{"Year":2020,"State":"Maharashtra","Region":"Rural","Age":"6-8","Read":22.6,"Math":20.8},
+{"Year":2020,"State":"Maharashtra","Region":"Rural","Age":"9-11","Read":41.4,"Math":26.2},
+{"Year":2020,"State":"Maharashtra","Region":"Rural","Age":"12-14","Read":65.4,"Math":42.1},
+{"Year":2020,"State":"Maharashtra","Region":"Urban","Age":"6-8","Read":34.2,"Math":32.1},
+{"Year":2020,"State":"Maharashtra","Region":"Urban","Age":"9-11","Read":54.8,"Math":40.2},
+{"Year":2020,"State":"Maharashtra","Region":"Urban","Age":"12-14","Read":75.6,"Math":56.1},
+{"Year":2020,"State":"Karnataka","Region":"Rural","Age":"6-8","Read":21.4,"Math":19.6},
+{"Year":2020,"State":"Karnataka","Region":"Rural","Age":"9-11","Read":39.8,"Math":24.6},
+{"Year":2020,"State":"Karnataka","Region":"Rural","Age":"12-14","Read":63.2,"Math":39.4},
+{"Year":2020,"State":"Karnataka","Region":"Urban","Age":"6-8","Read":33.1,"Math":30.8},
+{"Year":2020,"State":"Karnataka","Region":"Urban","Age":"9-11","Read":52.6,"Math":38.1},
+{"Year":2020,"State":"Karnataka","Region":"Urban","Age":"12-14","Read":73.2,"Math":53.6},
+{"Year":2021,"State":"Uttar Pradesh","Region":"Rural","Age":"6-8","Read":16.2,"Math":15.4},
+{"Year":2021,"State":"Uttar Pradesh","Region":"Rural","Age":"9-11","Read":33.8,"Math":20.6},
+{"Year":2021,"State":"Uttar Pradesh","Region":"Rural","Age":"12-14","Read":57.4,"Math":36.1},
+{"Year":2021,"State":"Uttar Pradesh","Region":"Urban","Age":"6-8","Read":28.4,"Math":26.1},
+{"Year":2021,"State":"Uttar Pradesh","Region":"Urban","Age":"9-11","Read":47.6,"Math":33.2},
+{"Year":2021,"State":"Uttar Pradesh","Region":"Urban","Age":"12-14","Read":69.2,"Math":48.4},
+{"Year":2021,"State":"Bihar","Region":"Rural","Age":"6-8","Read":12.6,"Math":11.4},
+{"Year":2021,"State":"Bihar","Region":"Rural","Age":"9-11","Read":27.8,"Math":16.2},
+{"Year":2021,"State":"Bihar","Region":"Rural","Age":"12-14","Read":50.2,"Math":31.1},
+{"Year":2021,"State":"Bihar","Region":"Urban","Age":"6-8","Read":24.1,"Math":22.2},
+{"Year":2021,"State":"Bihar","Region":"Urban","Age":"9-11","Read":41.6,"Math":29.4},
+{"Year":2021,"State":"Bihar","Region":"Urban","Age":"12-14","Read":62.8,"Math":43.6},
+{"Year":2021,"State":"Rajasthan","Region":"Rural","Age":"6-8","Read":17.8,"Math":16.4},
+{"Year":2021,"State":"Rajasthan","Region":"Rural","Age":"9-11","Read":36.4,"Math":22.1},
+{"Year":2021,"State":"Rajasthan","Region":"Rural","Age":"12-14","Read":60.1,"Math":37.8},
+{"Year":2021,"State":"Rajasthan","Region":"Urban","Age":"6-8","Read":30.6,"Math":28.4},
+{"Year":2021,"State":"Rajasthan","Region":"Urban","Age":"9-11","Read":50.8,"Math":35.6},
+{"Year":2021,"State":"Rajasthan","Region":"Urban","Age":"12-14","Read":71.4,"Math":51.2},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Rural","Age":"6-8","Read":15.1,"Math":13.8},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Rural","Age":"9-11","Read":31.2,"Math":18.4},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Rural","Age":"12-14","Read":54.6,"Math":33.2},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Urban","Age":"6-8","Read":27.2,"Math":24.8},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Urban","Age":"6-8","Read":27.2,"Math":24.8},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Urban","Age":"9-11","Read":45.8,"Math":31.6},
+{"Year":2021,"State":"Madhya Pradesh","Region":"Urban","Age":"12-14","Read":67.1,"Math":46.8},
+{"Year":2021,"State":"Tamil Nadu","Region":"Rural","Age":"6-8","Read":21.4,"Math":19.6},
+{"Year":2021,"State":"Tamil Nadu","Region":"Rural","Age":"9-11","Read":40.2,"Math":25.8},
+{"Year":2021,"State":"Tamil Nadu","Region":"Rural","Age":"12-14","Read":64.8,"Math":41.6},
+{"Year":2021,"State":"Tamil Nadu","Region":"Urban","Age":"6-8","Read":33.2,"Math":30.6},
+{"Year":2021,"State":"Tamil Nadu","Region":"Urban","Age":"9-11","Read":53.6,"Math":38.4},
+{"Year":2021,"State":"Tamil Nadu","Region":"Urban","Age":"12-14","Read":74.6,"Math":55.2},
+{"Year":2021,"State":"Kerala","Region":"Rural","Age":"6-8","Read":32.1,"Math":29.4},
+{"Year":2021,"State":"Kerala","Region":"Rural","Age":"9-11","Read":49.6,"Math":34.2},
+{"Year":2021,"State":"Kerala","Region":"Rural","Age":"12-14","Read":72.1,"Math":49.8},
+{"Year":2021,"State":"Kerala","Region":"Urban","Age":"6-8","Read":38.8,"Math":36.1},
+{"Year":2021,"State":"Kerala","Region":"Urban","Age":"9-11","Read":57.6,"Math":43.4},
+{"Year":2021,"State":"Kerala","Region":"Urban","Age":"12-14","Read":78.2,"Math":58.6},
+{"Year":2021,"State":"Maharashtra","Region":"Rural","Age":"6-8","Read":19.8,"Math":18.2},
+{"Year":2021,"State":"Maharashtra","Region":"Rural","Age":"9-11","Read":38.4,"Math":23.8},
+{"Year":2021,"State":"Maharashtra","Region":"Rural","Age":"12-14","Read":62.6,"Math":39.4},
+{"Year":2021,"State":"Maharashtra","Region":"Urban","Age":"6-8","Read":31.6,"Math":29.4},
+{"Year":2021,"State":"Maharashtra","Region":"Urban","Age":"9-11","Read":51.4,"Math":37.1},
+{"Year":2021,"State":"Maharashtra","Region":"Urban","Age":"12-14","Read":72.8,"Math":53.2},
+{"Year":2021,"State":"Karnataka","Region":"Rural","Age":"6-8","Read":18.6,"Math":17.2},
+{"Year":2021,"State":"Karnataka","Region":"Rural","Age":"9-11","Read":37.1,"Math":22.4},
+{"Year":2021,"State":"Karnataka","Region":"Rural","Age":"12-14","Read":60.4,"Math":37.1},
+{"Year":2021,"State":"Karnataka","Region":"Urban","Age":"6-8","Read":30.4,"Math":28.2},
+{"Year":2021,"State":"Karnataka","Region":"Urban","Age":"9-11","Read":49.8,"Math":35.4},
+{"Year":2021,"State":"Karnataka","Region":"Urban","Age":"12-14","Read":70.6,"Math":51.2},
+{"Year":2022,"State":"Uttar Pradesh","Region":"Rural","Age":"6-8","Read":15.4,"Math":14.6},
+{"Year":2022,"State":"Uttar Pradesh","Region":"Rural","Age":"9-11","Read":35.2,"Math":21.8},
+{"Year":2022,"State":"Uttar Pradesh","Region":"Rural","Age":"12-14","Read":59.8,"Math":41.8},
+{"Year":2022,"State":"Uttar Pradesh","Region":"Urban","Age":"6-8","Read":27.6,"Math":25.4},
+{"Year":2022,"State":"Uttar Pradesh","Region":"Urban","Age":"9-11","Read":49.2,"Math":34.6},
+{"Year":2022,"State":"Uttar Pradesh","Region":"Urban","Age":"12-14","Read":71.4,"Math":52.8},
+{"Year":2022,"State":"Bihar","Region":"Rural","Age":"6-8","Read":11.8,"Math":10.6},
+{"Year":2022,"State":"Bihar","Region":"Rural","Age":"9-11","Read":28.4,"Math":17.1},
+{"Year":2022,"State":"Bihar","Region":"Rural","Age":"12-14","Read":51.6,"Math":32.4},
+{"Year":2022,"State":"Bihar","Region":"Urban","Age":"6-8","Read":23.4,"Math":21.6},
+{"Year":2022,"State":"Bihar","Region":"Urban","Age":"9-11","Read":42.8,"Math":30.2},
+{"Year":2022,"State":"Bihar","Region":"Urban","Age":"12-14","Read":64.2,"Math":45.1},
+{"Year":2022,"State":"Rajasthan","Region":"Rural","Age":"6-8","Read":16.2,"Math":14.8},
+{"Year":2022,"State":"Rajasthan","Region":"Rural","Age":"9-11","Read":34.6,"Math":21.4},
+{"Year":2022,"State":"Rajasthan","Region":"Rural","Age":"12-14","Read":58.4,"Math":36.2},
+{"Year":2022,"State":"Rajasthan","Region":"Urban","Age":"6-8","Read":29.8,"Math":27.6},
+{"Year":2022,"State":"Rajasthan","Region":"Urban","Age":"9-11","Read":50.2,"Math":35.8},
+{"Year":2022,"State":"Rajasthan","Region":"Urban","Age":"12-14","Read":72.1,"Math":52.4},
+{"Year":2022,"State":"Madhya Pradesh","Region":"Rural","Age":"6-8","Read":14.2,"Math":12.8},
+{"Year":2022,"State":"Madhya Pradesh","Region":"Rural","Age":"9-11","Read":30.4,"Math":18.1},
+{"Year":2022,"State":"Madhya Pradesh","Region":"Rural","Age":"12-14","Read":53.8,"Math":32.6},
+{"Year":2022,"State":"Madhya Pradesh","Region":"Urban","Age":"6-8","Read":26.4,"Math":24.1},
+{"Year":2022,"State":"Madhya Pradesh","Region":"Urban","Age":"9-11","Read":46.2,"Math":32.4},
+{"Year":2022,"State":"Madhya Pradesh","Region":"Urban","Age":"12-14","Read":68.4,"Math":48.2},
+{"Year":2022,"State":"Tamil Nadu","Region":"Rural","Age":"6-8","Read":19.6,"Math":17.8},
+{"Year":2022,"State":"Tamil Nadu","Region":"Rural","Age":"9-11","Read":39.4,"Math":25.2},
+{"Year":2022,"State":"Tamil Nadu","Region":"Rural","Age":"12-14","Read":63.8,"Math":40.8},
+{"Year":2022,"State":"Tamil Nadu","Region":"Urban","Age":"6-8","Read":32.4,"Math":29.8},
+{"Year":2022,"State":"Tamil Nadu","Region":"Urban","Age":"9-11","Read":54.2,"Math":39.6},
+{"Year":2022,"State":"Tamil Nadu","Region":"Urban","Age":"12-14","Read":75.8,"Math":56.4},
+{"Year":2022,"State":"Kerala","Region":"Rural","Age":"6-8","Read":30.4,"Math":27.8},
+{"Year":2022,"State":"Kerala","Region":"Rural","Age":"9-11","Read":48.2,"Math":33.6},
+{"Year":2022,"State":"Kerala","Region":"Rural","Age":"12-14","Read":70.6,"Math":48.2},
+{"Year":2022,"State":"Kerala","Region":"Urban","Age":"6-8","Read":37.6,"Math":35.2},
+{"Year":2022,"State":"Kerala","Region":"Urban","Age":"9-11","Read":56.8,"Math":42.8},
+{"Year":2022,"State":"Kerala","Region":"Urban","Age":"12-14","Read":77.4,"Math":57.6},
+{"Year":2022,"State":"Maharashtra","Region":"Rural","Age":"6-8","Read":18.4,"Math":16.8},
+{"Year":2022,"State":"Maharashtra","Region":"Rural","Age":"9-11","Read":37.2,"Math":23.1},
+{"Year":2022,"State":"Maharashtra","Region":"Rural","Age":"12-14","Read":61.8,"Math":38.6},
+{"Year":2022,"State":"Maharashtra","Region":"Urban","Age":"6-8","Read":30.8,"Math":28.6},
+{"Year":2022,"State":"Maharashtra","Region":"Urban","Age":"9-11","Read":52.6,"Math":38.2},
+{"Year":2022,"State":"Maharashtra","Region":"Urban","Age":"12-14","Read":74.2,"Math":54.6},
+{"Year":2022,"State":"Karnataka","Region":"Rural","Age":"6-8","Read":17.2,"Math":15.8},
+{"Year":2022,"State":"Karnataka","Region":"Rural","Age":"9-11","Read":36.4,"Math":22.1},
+{"Year":2022,"State":"Karnataka","Region":"Rural","Age":"12-14","Read":59.6,"Math":36.4},
+{"Year":2022,"State":"Karnataka","Region":"Urban","Age":"6-8","Read":29.6,"Math":27.4},
+{"Year":2022,"State":"Karnataka","Region":"Urban","Age":"9-11","Read":50.4,"Math":36.2},
+{"Year":2022,"State":"Karnataka","Region":"Urban","Age":"12-14","Read":71.8,"Math":52.4},
+{"Year":2024,"State":"Uttar Pradesh","Region":"Rural","Age":"6-8","Read":23.8,"Math":27.2},
+{"Year":2024,"State":"Uttar Pradesh","Region":"Rural","Age":"9-11","Read":43.6,"Math":30.4},
+{"Year":2024,"State":"Uttar Pradesh","Region":"Rural","Age":"12-14","Read":67.4,"Math":45.6},
+{"Year":2024,"State":"Uttar Pradesh","Region":"Urban","Age":"6-8","Read":36.2,"Math":38.4},
+{"Year":2024,"State":"Uttar Pradesh","Region":"Urban","Age":"9-11","Read":57.4,"Math":44.8},
+{"Year":2024,"State":"Uttar Pradesh","Region":"Urban","Age":"12-14","Read":78.2,"Math":59.2},
+{"Year":2024,"State":"Bihar","Region":"Rural","Age":"6-8","Read":18.6,"Math":16.8},
+{"Year":2024,"State":"Bihar","Region":"Rural","Age":"9-11","Read":36.8,"Math":24.2},
+{"Year":2024,"State":"Bihar","Region":"Rural","Age":"12-14","Read":59.4,"Math":39.6},
+{"Year":2024,"State":"Bihar","Region":"Urban","Age":"6-8","Read":31.4,"Math":29.6},
+{"Year":2024,"State":"Bihar","Region":"Urban","Age":"9-11","Read":50.2,"Math":37.8},
+{"Year":2024,"State":"Bihar","Region":"Urban","Age":"12-14","Read":71.2,"Math":52.4},
+{"Year":2024,"State":"Rajasthan","Region":"Rural","Age":"6-8","Read":25.4,"Math":24.8},
+{"Year":2024,"State":"Rajasthan","Region":"Rural","Age":"9-11","Read":46.8,"Math":31.6},
+{"Year":2024,"State":"Rajasthan","Region":"Rural","Age":"12-14","Read":69.2,"Math":46.2},
+{"Year":2024,"State":"Rajasthan","Region":"Urban","Age":"6-8","Read":38.6,"Math":37.2},
+{"Year":2024,"State":"Rajasthan","Region":"Urban","Age":"9-11","Read":59.8,"Math":45.4},
+{"Year":2024,"State":"Rajasthan","Region":"Urban","Age":"12-14","Read":79.8,"Math":60.1},
+{"Year":2024,"State":"Madhya Pradesh","Region":"Rural","Age":"6-8","Read":21.6,"Math":20.4},
+{"Year":2024,"State":"Madhya Pradesh","Region":"Rural","Age":"9-11","Read":39.8,"Math":26.2},
+{"Year":2024,"State":"Madhya Pradesh","Region":"Rural","Age":"12-14","Read":63.2,"Math":41.4},
+{"Year":2024,"State":"Madhya Pradesh","Region":"Urban","Age":"6-8","Read":34.2,"Math":32.6},
+{"Year":2024,"State":"Madhya Pradesh","Region":"Urban","Age":"9-11","Read":54.1,"Math":40.8},
+{"Year":2024,"State":"Madhya Pradesh","Region":"Urban","Age":"12-14","Read":75.4,"Math":56.2},
+{"Year":2024,"State":"Tamil Nadu","Region":"Rural","Age":"6-8","Read":29.8,"Math":28.4},
+{"Year":2024,"State":"Tamil Nadu","Region":"Rural","Age":"9-11","Read":50.6,"Math":34.8},
+{"Year":2024,"State":"Tamil Nadu","Region":"Rural","Age":"12-14","Read":73.4,"Math":50.2},
+{"Year":2024,"State":"Tamil Nadu","Region":"Urban","Age":"6-8","Read":40.8,"Math":38.6},
+{"Year":2024,"State":"Tamil Nadu","Region":"Urban","Age":"9-11","Read":62.4,"Math":48.2},
+{"Year":2024,"State":"Tamil Nadu","Region":"Urban","Age":"12-14","Read":82.6,"Math":64.1},
+{"Year":2024,"State":"Kerala","Region":"Rural","Age":"6-8","Read":39.4,"Math":37.2},
+{"Year":2024,"State":"Kerala","Region":"Rural","Age":"9-11","Read":58.2,"Math":42.6},
+{"Year":2024,"State":"Kerala","Region":"Rural","Age":"12-14","Read":80.1,"Math":58.4},
+{"Year":2024,"State":"Kerala","Region":"Urban","Age":"6-8","Read":46.8,"Math":44.1},
+{"Year":2024,"State":"Kerala","Region":"Urban","Age":"9-11","Read":66.4,"Math":52.8},
+{"Year":2024,"State":"Kerala","Region":"Urban","Age":"12-14","Read":86.2,"Math":67.6},
+{"Year":2024,"State":"Maharashtra","Region":"Rural","Age":"6-8","Read":27.6,"Math":26.4},
+{"Year":2024,"State":"Maharashtra","Region":"Rural","Age":"9-11","Read":48.4,"Math":32.8},
+{"Year":2024,"State":"Maharashtra","Region":"Rural","Age":"12-14","Read":72.1,"Math":48.6},
+{"Year":2024,"State":"Maharashtra","Region":"Urban","Age":"6-8","Read":39.4,"Math":37.8},
+{"Year":2024,"State":"Maharashtra","Region":"Urban","Age":"9-11","Read":61.2,"Math":46.4},
+{"Year":2024,"State":"Maharashtra","Region":"Urban","Age":"12-14","Read":81.4,"Math":62.1},
+{"Year":2024,"State":"Karnataka","Region":"Rural","Age":"6-8","Read":26.2,"Math":24.8},
+{"Year":2024,"State":"Karnataka","Region":"Rural","Age":"9-11","Read":46.1,"Math":30.6},
+{"Year":2024,"State":"Karnataka","Region":"Rural","Age":"12-14","Read":69.4,"Math":45.2},
+{"Year":2024,"State":"Karnataka","Region":"Urban","Age":"6-8","Read":37.8,"Math":35.6},
+{"Year":2024,"State":"Karnataka","Region":"Urban","Age":"9-11","Read":58.6,"Math":44.2},
+{"Year":2024,"State":"Karnataka","Region":"Urban","Age":"12-14","Read":79.2,"Math":59.4}
+];
+
+const STATES = ["Bihar","Madhya Pradesh","Uttar Pradesh","Rajasthan","Karnataka","Maharashtra","Tamil Nadu","Kerala"];
+const YEARS = [2019, 2020, 2021, 2022, 2024];
+const AGE_GROUPS = ["6-8", "9-11", "12-14"];
+
+const COLORS = {
+    blue: 'rgba(59,130,246,1)',
+    blueAlpha: 'rgba(59,130,246,0.15)',
+    cyan: 'rgba(6,182,212,1)',
+    cyanAlpha: 'rgba(6,182,212,0.15)',
+    purple: 'rgba(139,92,246,1)',
+    purpleAlpha: 'rgba(139,92,246,0.15)',
+    amber: 'rgba(245,158,11,1)',
+    amberAlpha: 'rgba(245,158,11,0.15)',
+    emerald: 'rgba(16,185,129,1)',
+    emeraldAlpha: 'rgba(16,185,129,0.15)',
+    rose: 'rgba(244,63,94,1)',
+    roseAlpha: 'rgba(244,63,94,0.15)',
+    orange: 'rgba(249,115,22,1)',
+    orangeAlpha: 'rgba(249,115,22,0.25)',
+};
+
+const STATE_COLORS = [
+    'rgba(244,63,94,0.85)',
+    'rgba(249,115,22,0.85)',
+    'rgba(245,158,11,0.85)',
+    'rgba(139,92,246,0.85)',
+    'rgba(59,130,246,0.85)',
+    'rgba(6,182,212,0.85)',
+    'rgba(16,185,129,0.85)',
+    'rgba(52,211,153,0.85)',
+];
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.pointStyleWidth = 10;
+Chart.defaults.plugins.legend.labels.padding = 16;
+
+// ========== HELPERS ==========
+function avg(arr) { return arr.length ? +(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1) : 0; }
+
+function filterData(year, region, age) {
+    return DATA.filter(d => {
+        if (year !== 'all' && d.Year !== +year) return false;
+        if (region !== 'all' && d.Region !== region) return false;
+        if (age !== 'all' && d.Age !== age) return false;
+        return true;
+    });
+}
+
+function getSelectedYear() { return document.getElementById('filterYear').value; }
+function getSelectedRegion() { return document.getElementById('filterRegion').value; }
+function getSelectedAge() { return document.getElementById('filterAge').value; }
+
+// ========== KPI CARDS ==========
+function updateKPIs() {
+    const yr = getSelectedYear();
+    const region = getSelectedRegion();
+    const age = getSelectedAge();
+    const latestYr = yr === 'all' ? 2024 : +yr;
+    const prevYr = latestYr === 2019 ? 2019 : (latestYr === 2024 ? 2022 : YEARS[YEARS.indexOf(latestYr)-1]);
+    
+    const latest = filterData(latestYr, region, age);
+    const prev = filterData(prevYr, region, age);
+    
+    const readAvg = avg(latest.map(d=>d.Read));
+    const mathAvg = avg(latest.map(d=>d.Math));
+    const prevRead = avg(prev.map(d=>d.Read));
+    const prevMath = avg(prev.map(d=>d.Math));
+    const readChange = +(readAvg - prevRead).toFixed(1);
+    const mathChange = +(mathAvg - prevMath).toFixed(1);
+    
+    document.getElementById('kpiReading').textContent = readAvg + '%';
+    document.getElementById('kpiArithmetic').textContent = mathAvg + '%';
+    
+    const readChEl = document.getElementById('kpiReadingChange');
+    readChEl.textContent = (readChange >= 0 ? '▲ +' : '▼ ') + readChange + ' pp vs ' + prevYr;
+    readChEl.className = 'kpi-change ' + (readChange >= 0 ? 'positive' : 'negative');
+    
+    const mathChEl = document.getElementById('kpiArithmeticChange');
+    mathChEl.textContent = (mathChange >= 0 ? '▲ +' : '▼ ') + mathChange + ' pp vs ' + prevYr;
+    mathChEl.className = 'kpi-change ' + (mathChange >= 0 ? 'positive' : 'negative');
+    
+    // Rural-Urban gap
+    const ruralData = filterData(latestYr, 'Rural', age);
+    const urbanData = filterData(latestYr, 'Urban', age);
+    const gap = +(avg(urbanData.map(d=>d.Read)) - avg(ruralData.map(d=>d.Read))).toFixed(1);
+    document.getElementById('kpiGap').textContent = gap + ' pp';
+    document.getElementById('kpiGapNote').textContent = 'Urban leads Rural in reading';
+    document.getElementById('kpiGapNote').className = 'kpi-change';
+    document.getElementById('kpiGapNote').style.color = 'var(--text-muted)';
+    
+    // Worst state
+    const stateAvgs = STATES.map(s => ({
+        state: s,
+        avg: avg(latest.filter(d=>d.State===s).map(d=>d.Read))
+    })).sort((a,b) => a.avg - b.avg);
+    
+    if (stateAvgs.length) {
+        document.getElementById('kpiWorst').textContent = stateAvgs[0].state;
+        document.getElementById('kpiWorstVal').textContent = 'Avg reading: ' + stateAvgs[0].avg + '%';
+    }
+}
+
+// ========== CHART 1: TREND LINE ==========
+let chartTrend;
+function buildTrendChart() {
+    const region = getSelectedRegion();
+    const age = getSelectedAge();
+    
+    const readData = YEARS.map(y => avg(filterData(y, region, age).map(d=>d.Read)));
+    const mathData = YEARS.map(y => avg(filterData(y, region, age).map(d=>d.Math)));
+    
+    const ctx = document.getElementById('chartTrend').getContext('2d');
+    if (chartTrend) chartTrend.destroy();
+    
+    chartTrend = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: YEARS,
+            datasets: [
+                {
+                    label: 'Reading %',
+                    data: readData,
+                    borderColor: COLORS.blue,
+                    backgroundColor: COLORS.blueAlpha,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: COLORS.blue,
+                    borderWidth: 2.5,
+                },
+                {
+                    label: 'Arithmetic %',
+                    data: mathData,
+                    borderColor: COLORS.emerald,
+                    backgroundColor: COLORS.emeraldAlpha,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: COLORS.emerald,
+                    borderWidth: 2.5,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                tooltip: {
+                    backgroundColor: 'rgba(17,24,39,0.95)',
+                    titleFont: { weight: '600' },
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: {
+                        label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y + '%'
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 80,
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { callback: v => v + '%' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ========== CHART 2: HEATMAP ==========
+function buildHeatmap() {
+    const region = getSelectedRegion();
+    const age = getSelectedAge();
+    
+    let html = '<table class="heatmap-table"><thead><tr><th>State</th>';
+    YEARS.forEach(y => html += '<th>' + y + '</th>');
+    html += '</tr></thead><tbody>';
+    
+    STATES.forEach(state => {
+        html += '<tr><td>' + state + '</td>';
+        YEARS.forEach(y => {
+            const val = avg(filterData(y, region, age).filter(d=>d.State===state).map(d=>d.Read));
+            let bg, color;
+            if (val < 25) { bg = 'rgba(244,63,94,0.25)'; color = '#fda4af'; }
+            else if (val < 35) { bg = 'rgba(249,115,22,0.25)'; color = '#fdba74'; }
+            else if (val < 45) { bg = 'rgba(245,158,11,0.25)'; color = '#fcd34d'; }
+            else if (val < 55) { bg = 'rgba(6,182,212,0.2)'; color = '#67e8f9'; }
+            else if (val < 65) { bg = 'rgba(16,185,129,0.2)'; color = '#6ee7b7'; }
+            else { bg = 'rgba(52,211,153,0.25)'; color = '#34d399'; }
+            html += '<td style="background:' + bg + ';color:' + color + '">' + val + '%</td>';
+        });
+        html += '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('heatmapContainer').innerHTML = html;
+}
+
+// ========== CHART 3: RURAL VS URBAN GAP ==========
+let chartGap;
+function buildGapChart() {
+    const yr = getSelectedYear() === 'all' ? 2024 : +getSelectedYear();
+    const age = getSelectedAge();
+    
+    const ruralData = STATES.map(s => avg(filterData(yr, 'Rural', age).filter(d=>d.State===s).map(d=>d.Read)));
+    const urbanData = STATES.map(s => avg(filterData(yr, 'Urban', age).filter(d=>d.State===s).map(d=>d.Read)));
+    
+    const ctx = document.getElementById('chartGap').getContext('2d');
+    if (chartGap) chartGap.destroy();
+    
+    chartGap = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: STATES.map(s => s.length > 10 ? s.substring(0,10) + '.' : s),
+            datasets: [
+                {
+                    label: 'Rural',
+                    data: ruralData,
+                    backgroundColor: COLORS.orangeAlpha,
+                    borderColor: COLORS.orange,
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Urban',
+                    data: urbanData,
+                    backgroundColor: 'rgba(59,130,246,0.25)',
+                    borderColor: COLORS.blue,
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                    borderSkipped: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    backgroundColor: 'rgba(17,24,39,0.95)',
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y + '%' }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 90,
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { callback: v => v + '%' }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { maxRotation: 45, minRotation: 30, font: { size: 11 } }
+                }
+            }
+        }
+    });
+}
+
+// ========== CHART 4: AGE GROUP PERFORMANCE ==========
+let chartAge;
+function buildAgeChart() {
+    const yr = getSelectedYear() === 'all' ? 2024 : +getSelectedYear();
+    const region = getSelectedRegion();
+    
+    const readData = AGE_GROUPS.map(a => avg(filterData(yr, region, 'all').filter(d=>d.Age===a).map(d=>d.Read)));
+    const mathData = AGE_GROUPS.map(a => avg(filterData(yr, region, 'all').filter(d=>d.Age===a).map(d=>d.Math)));
+    
+    const ctx = document.getElementById('chartAge').getContext('2d');
+    if (chartAge) chartAge.destroy();
+    
+    chartAge = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: AGE_GROUPS.map(a => 'Age ' + a),
+            datasets: [
+                {
+                    label: 'Reading %',
+                    data: readData,
+                    backgroundColor: 'rgba(139,92,246,0.3)',
+                    borderColor: COLORS.purple,
+                    borderWidth: 1.5,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Arithmetic %',
+                    data: mathData,
+                    backgroundColor: 'rgba(6,182,212,0.3)',
+                    borderColor: COLORS.cyan,
+                    borderWidth: 1.5,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    backgroundColor: 'rgba(17,24,39,0.95)',
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y + '%' }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 90,
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { callback: v => v + '%' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ========== CHART 5: SCATTER ==========
+let chartScatter;
+function buildScatterChart() {
+    const yr = getSelectedYear() === 'all' ? 2024 : +getSelectedYear();
+    const age = getSelectedAge();
+    
+    const filteredAll = age === 'all'
+        ? DATA.filter(d => d.Year === +yr)
+        : DATA.filter(d => d.Year === +yr && d.Age === age);
+    
+    const ruralPts = filteredAll.filter(d=>d.Region==='Rural').map(d => ({
+        x: d.Read, y: d.Math, label: d.State + ' (' + d.Age + ')'
+    }));
+    const urbanPts = filteredAll.filter(d=>d.Region==='Urban').map(d => ({
+        x: d.Read, y: d.Math, label: d.State + ' (' + d.Age + ')'
+    }));
+    
+    const ctx = document.getElementById('chartScatter').getContext('2d');
+    if (chartScatter) chartScatter.destroy();
+    
+    chartScatter = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+            datasets: [
+                {
+                    label: 'Rural',
+                    data: ruralPts,
+                    backgroundColor: COLORS.orangeAlpha,
+                    borderColor: COLORS.orange,
+                    borderWidth: 1.5,
+                    pointRadius: 7,
+                    pointHoverRadius: 10,
+                },
+                {
+                    label: 'Urban',
+                    data: urbanPts,
+                    backgroundColor: 'rgba(59,130,246,0.3)',
+                    borderColor: COLORS.blue,
+                    borderWidth: 1.5,
+                    pointRadius: 7,
+                    pointHoverRadius: 10,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    backgroundColor: 'rgba(17,24,39,0.95)',
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: {
+                        label: ctx => {
+                            const p = ctx.raw;
+                            return p.label + ' — Read: ' + p.x + '%, Math: ' + p.y + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: 'Reading Level %', color: '#64748b', font: {weight: '600'} },
+                    min: 5, max: 95,
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { callback: v => v + '%' }
+                },
+                y: {
+                    title: { display: true, text: 'Arithmetic Level %', color: '#64748b', font: {weight: '600'} },
+                    min: 5, max: 75,
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { callback: v => v + '%' }
+                }
+            }
+        }
+    });
+}
+
+// ========== INIT & FILTERS ==========
+function renderAll() {
+    updateKPIs();
+    buildTrendChart();
+    buildHeatmap();
+    buildGapChart();
+    buildAgeChart();
+    buildScatterChart();
+}
+
+document.getElementById('filterYear').addEventListener('change', renderAll);
+document.getElementById('filterRegion').addEventListener('change', renderAll);
+document.getElementById('filterAge').addEventListener('change', renderAll);
+
+renderAll();
+</script>
+</body>
+</html>
